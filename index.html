@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1e293b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="RC Admin">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>RomanaControl Admin</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23E89860'/%3E%3Cpath d='M48 30a16 16 0 0 1-23 14l-11 3 3-10a16 16 0 1 1 31-7z' fill='none' stroke='%23fff' stroke-width='5' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef2f6,#0f1418);--card:light-dark(#fff,#1a2128);--ink:light-dark(#0f172a,#e7ecf1);--muted:light-dark(#64748b,#93a0ad);--line:light-dark(#e2e8f0,#2a333c);--soft:light-dark(#f8fafc,#141a20);--accent:#E89860;--dark:light-dark(#1e293b,#E89860);--onDark:light-dark(#fff,#1a1208);--ok:light-dark(#059669,#7fd6a7);--okBg:light-dark(#d1fae5,#14281f);--bad:light-dark(#b91c1c,#f28b9b);--badBg:light-dark(#fee2e2,#2d151b);--info:light-dark(#1e3a8a,#bcd6ff);--infoBg:light-dark(#dbeafe,#132339)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 'Segoe UI',system-ui,-apple-system,Roboto,sans-serif;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
+button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
+input,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;width:100%}
+input:focus,textarea:focus,button:focus-visible{outline:none;box-shadow:0 0 0 2px var(--accent)}
+.hidden{display:none !important}
+.boton{background:var(--dark);color:var(--onDark);font-weight:700;border-radius:12px;padding:10px 16px;min-height:44px}
+.boton.claro{background:var(--soft);color:var(--ink);border:1px solid var(--line)}
+.boton.peligro{background:var(--badBg);color:var(--bad)}
+.boton:disabled{opacity:.5}
+header{background:var(--card);border-bottom:1px solid var(--line);padding:12px 16px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:5}
+.logo{width:38px;height:38px;border-radius:12px;background:var(--accent);display:flex;align-items:center;justify-content:center;flex:none}
+header h1{font-size:17px;margin:0;line-height:1.2}
+#conexion{font-size:12px;color:var(--muted)}
+#conexion.ok{color:var(--ok)}#conexion.mal{color:var(--bad)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg></div>
+  <div style="flex:1">
+    <h1>RomanaControl Admin</h1>
+    <div id="conexion">Sin conectar</div>
+  </div>
+  <button id="btn-salir" class="boton claro hidden" type="button">Salir</button>
+</header>
+
+<style>
+#login{max-width:420px;width:100%;margin:40px auto;padding:0 16px}
+.tarjeta{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px}
+.tarjeta h2{margin:0 0 4px;font-size:22px}
+.tarjeta p{margin:0 0 14px;color:var(--muted);font-size:14px}
+label{display:block;font-size:13px;font-weight:600;color:var(--muted);margin:12px 0 6px}
+#login-error{color:var(--bad);font-size:13px;min-height:20px;margin-top:10px}
+.botones{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+.botones .boton{flex:1}
+</style>
+<main id="login" class="hidden">
+  <div class="tarjeta">
+    <h2>Entrar</h2>
+    <p>Solo tu cuenta puede responder, cambiar ajustes y publicar versiones.</p>
+    <form id="form-login">
+      <label for="email">Correo</label>
+      <input id="email" type="email" autocomplete="username" placeholder="tu correo" required>
+      <label for="clave">Contraseña</label>
+      <input id="clave" type="password" autocomplete="current-password" minlength="6" required>
+      <div class="botones">
+        <button class="boton" type="submit" id="btn-entrar">Entrar</button>
+        <button class="boton claro" type="button" id="btn-crear">Crear mi cuenta (primera vez)</button>
+      </div>
+      <div id="login-error"></div>
+    </form>
+  </div>
+</main>
+
+<style>
+#app{flex:1;display:flex;flex-direction:column;max-width:820px;width:100%;margin:0 auto}
+.pestanas{display:flex;gap:4px;padding:8px 12px;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:63px;z-index:4}
+.pestanas button{flex:1;padding:9px 6px;border-radius:10px;font-size:14px;font-weight:600;color:var(--muted);display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.pestanas button.activa{background:var(--soft);color:var(--ink);border:1px solid var(--line)}
+.num{min-width:20px;height:20px;border-radius:10px;background:#d9364f;color:#fff;font-size:11px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;padding:0 6px}
+.vista{flex:1;display:flex;flex-direction:column}
+</style>
+<main id="app" class="hidden">
+  <nav class="pestanas">
+    <button type="button" data-vista="chats" class="activa">Chats <span id="num-chats" class="num hidden">0</span></button>
+    <button type="button" data-vista="ajustes">Ajustes</button>
+    <button type="button" data-vista="versiones">Versiones</button>
+  </nav>
+
+  <style>
+  #aviso-notif{margin:12px 16px 0;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13px;display:flex;align-items:center;gap:10px}
+  #aviso-notif .boton{padding:7px 12px;min-height:36px;font-size:13px;margin-left:auto}
+  .persona{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line);width:100%;text-align:left}
+  .persona:hover{background:var(--card)}
+  .av{width:44px;height:44px;border-radius:50%;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;flex:none;font-size:16px}
+  .persona b{display:block;font-size:15px}
+  .persona .prev{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .lado{display:flex;flex-direction:column;align-items:flex-end;gap:4px;margin-left:auto;flex:none}
+  .hora{font-size:11.5px;color:var(--muted)}
+  .etq{font-size:11px;font-weight:700;border-radius:999px;padding:2px 9px}
+  .etq.ok{background:var(--okBg);color:var(--ok)}
+  .vacio{margin:auto;text-align:center;color:var(--muted);font-size:14px;max-width:300px;padding:40px 16px}
+  .romana-info{margin:12px 16px 4px;font-size:12.5px;color:var(--muted)}
+  </style>
+  <section id="vista-chats" class="vista">
+    <div id="aviso-notif" class="hidden">Activa las notificaciones para enterarte aunque no tengas esto abierto al frente.<button id="btn-notif" class="boton claro" type="button">Activar</button></div>
+    <div id="romana-info" class="romana-info"></div>
+    <div id="lista-personas"></div>
+  </section>
+
+  <style>
+  .cab-chat{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--card);border-bottom:1px solid var(--line)}
+  .cab-chat b{font-size:16px}
+  #btn-volver{width:40px;height:40px;border-radius:10px;font-size:20px}
+  #btn-menu-chat{margin-left:auto;width:40px;height:40px;border-radius:10px;font-size:20px}
+  #menu-chat{background:var(--card);border-bottom:1px solid var(--line);padding:10px 12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  #menu-chat .boton{padding:7px 12px;min-height:38px;font-size:13px}
+  #menu-chat input{max-width:220px;padding:7px 10px}
+  #confirmar{background:var(--badBg);color:var(--bad);padding:10px 12px;font-size:13.5px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  #confirmar .boton{padding:7px 12px;min-height:36px;font-size:13px}
+  #mensajes{flex:1;overflow-y:auto;padding:12px 16px 20px;display:flex;flex-direction:column;gap:8px}
+  .dia{align-self:center;font-size:12px;color:var(--muted);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:2px 10px;margin:6px 0}
+  .burbuja{max-width:80%;padding:9px 12px;border-radius:16px;font-size:15px;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere}
+  .burbuja small{display:block;font-size:11.5px;opacity:.7;margin-top:3px}
+  .burbuja.suya{align-self:flex-start;background:var(--card);border:1px solid var(--line);border-bottom-left-radius:5px}
+  .burbuja.mia{align-self:flex-end;background:var(--accent);color:#2b1608;border-bottom-right-radius:5px}
+  .arreglado{align-self:center;font-size:12.5px;font-weight:700;color:var(--ok);background:var(--okBg);border-radius:999px;padding:3px 12px}
+  .pie{position:sticky;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
+  .fila{display:flex;gap:8px;align-items:flex-end}
+  .fila textarea{resize:none;max-height:140px}
+  #btn-arreglado{width:100%;margin-top:8px;font-size:13.5px;min-height:40px;padding:8px}
+  </style>
+  <section id="vista-chat" class="vista hidden">
+    <div class="cab-chat">
+      <button id="btn-volver" type="button" aria-label="Volver">←</button>
+      <div id="av-chat" class="av" style="width:36px;height:36px;font-size:14px"></div>
+      <div><b id="nombre-chat"></b><div id="sub-chat" style="font-size:12px;color:var(--muted)"></div></div>
+      <button id="btn-menu-chat" type="button" aria-label="Más opciones">⋯</button>
+    </div>
+    <div id="menu-chat" class="hidden">
+      <input id="nuevo-nombre" type="text" maxlength="40" placeholder="Nuevo nombre">
+      <button id="btn-renombrar" class="boton claro" type="button">Cambiar nombre</button>
+      <button id="btn-vaciar" class="boton claro" type="button">Borrar mensajes</button>
+      <button id="btn-eliminar" class="boton peligro" type="button">Quitar a esta persona</button>
+    </div>
+    <div id="confirmar" class="hidden"><span id="confirmar-texto"></span>
+      <button id="btn-si" class="boton" type="button">Sí</button>
+      <button id="btn-no" class="boton claro" type="button">Cancelar</button>
+    </div>
+    <div id="mensajes"></div>
+    <div class="pie">
+      <div class="fila">
+        <textarea id="respuesta" rows="1" maxlength="1000" placeholder="Responder..."></textarea>
+        <button id="btn-responder" class="boton" type="button">Enviar</button>
+      </div>
+      <button id="btn-arreglado" class="boton claro" type="button">✓ Marcar como arreglado</button>
+    </div>
+  </section>
+
+  <style>
+  .bloque{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 16px 0}
+  .bloque h3{margin:0 0 4px;font-size:16px}
+  .bloque .ayuda{font-size:13px;color:var(--muted);margin:0 0 10px}
+  .par{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0}
+  .par span{font-size:14px}
+  .par input{width:130px;flex:none}
+  .comb{border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:8px;display:grid;grid-template-columns:1fr 1fr;gap:8px;position:relative}
+  .comb label{margin:0 0 3px;font-size:12px}
+  .comb .full{grid-column:1/-1}
+  .comb .quitar{position:absolute;top:6px;right:6px;color:var(--bad);font-weight:700;width:30px;height:30px;border-radius:8px}
+  .cod-busca{margin-bottom:8px}
+  #lista-codigos{max-height:320px;overflow-y:auto;border:1px solid var(--line);border-radius:12px}
+  .cod{display:flex;align-items:center;gap:8px;padding:6px 8px;border-bottom:1px solid var(--line)}
+  .cod:last-child{border-bottom:0}
+  .cod input{padding:6px 8px;font-size:14px;border-radius:8px}
+  .cod .c{width:86px;flex:none;font-family:Consolas,ui-monospace,monospace;font-weight:700}
+  .cod .q{color:var(--bad);font-weight:700;width:30px;height:30px;border-radius:8px;flex:none}
+  .barra-guardar{position:sticky;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom));margin-top:16px;display:flex;align-items:center;gap:12px}
+  .barra-guardar .boton{flex:1}
+  #estado-guardar{font-size:13px;color:var(--muted)}
+  #estado-guardar.ok{color:var(--ok)}#estado-guardar.mal{color:var(--bad)}
+  </style>
+  <section id="vista-ajustes" class="vista hidden">
+    <div class="bloque">
+      <h3>Tu foto de perfil</h3>
+      <p class="ayuda">La ven los muchachos al lado de tus mensajes. Se guarda al toque.</p>
+      <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+        <div id="mi-foto" class="av" style="width:64px;height:64px;font-size:24px;background:#E89860;color:#2b1608">R</div>
+        <input id="mi-foto-input" type="file" accept="image/*" class="hidden">
+        <button id="btn-mi-foto" class="boton claro" type="button">Poner foto</button>
+        <button id="btn-quitar-mi-foto" class="boton claro hidden" type="button">Quitar</button>
+        <span id="estado-mi-foto" style="font-size:13px;color:var(--muted)"></span>
+      </div>
+    </div>
+    <div class="bloque">
+      <h3>Anuncio para la romana</h3>
+      <p class="ayuda">Les sale arriba del programa. Déjalo vacío para quitarlo.</p>
+      <textarea id="aj-anuncio" rows="2" maxlength="300" placeholder="Ej: Mañana se trabaja hasta las 2 pm"></textarea>
+    </div>
+    <div class="bloque">
+      <h3>Avisos y andenes</h3>
+      <div class="par"><span>Hora del aviso de fin de turno</span><input id="aj-fin" type="time" value="17:00"></div>
+      <div class="par"><span>Minutos sin andén para avisar</span><input id="aj-min" type="number" min="1" max="600" value="30"></div>
+      <div class="par"><span>Cantidad de andenes</span><input id="aj-andenes" type="number" min="1" max="60" value="15"></div>
+    </div>
+    <div class="bloque">
+      <h3>Combustibles del reporte semanal</h3>
+      <p class="ayuda">"Palabras" es lo que el programa busca en las notas del control de accesos, separado por comas. Ej: <b>CENIZA</b> agarra "descarga de ceniza".</p>
+      <div id="lista-comb"></div>
+      <button id="btn-add-comb" class="boton claro" type="button" style="width:100%">+ Agregar combustible</button>
+    </div>
+    <div class="bloque">
+      <h3>Códigos SAP (<span id="cant-cod">0</span>)</h3>
+      <input id="busca-cod" class="cod-busca" type="search" placeholder="Buscar código o empresa">
+      <div id="lista-codigos"></div>
+      <div class="fila" style="margin-top:8px">
+        <input id="nuevo-cod" placeholder="Código" style="width:100px;flex:none">
+        <input id="nueva-emp" placeholder="Empresa">
+        <button id="btn-add-cod" class="boton claro" type="button">Agregar</button>
+      </div>
+    </div>
+    <div class="barra-guardar">
+      <span id="estado-guardar">Sin cambios</span>
+      <button id="btn-guardar" class="boton" type="button">Guardar y mandar a la romana</button>
+    </div>
+  </section>
+
+  <style>
+  .version-actual{display:flex;align-items:center;gap:14px}
+  .vnum{font-size:30px;font-weight:800;line-height:1}
+  .info-v{font-size:13px;color:var(--muted)}
+  #archivo-v{padding:9px}
+  #estado-version{font-size:13px;margin-top:8px;min-height:18px}
+  #estado-version.ok{color:var(--ok)}#estado-version.mal{color:var(--bad)}
+  .nota-v{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13px;margin-top:8px}
+  </style>
+  <section id="vista-versiones" class="vista hidden">
+    <div class="bloque">
+      <h3>Versión publicada</h3>
+      <div class="version-actual"><div class="vnum" id="v-actual">v1</div><div class="info-v" id="v-info">La que trae el archivo de la romana</div></div>
+      <div id="v-nota" class="nota-v hidden"></div>
+      <div class="info-v" id="v-romana" style="margin-top:8px"></div>
+    </div>
+    <div class="bloque">
+      <h3>Publicar versión nueva</h3>
+      <p class="ayuda">Escoge el archivo RomanaControl.html nuevo. A la romana le sale "Hay una versión nueva" y se actualiza sin perder datos.</p>
+      <input id="archivo-v" type="file" accept=".html,.htm,text/html">
+      <label for="nota-v">¿Qué cambió? (lo ven en la romana)</label>
+      <input id="nota-v" type="text" maxlength="120" placeholder="Ej: ya agarra los registros de ceniza">
+      <button id="btn-publicar" class="boton" type="button" style="width:100%;margin-top:12px">Publicar</button>
+      <div id="estado-version"></div>
+    </div>
+    <div class="bloque">
+      <h3>Algo salió mal</h3>
+      <p class="ayuda">Vuelve a poner la versión anterior. Se publica como una versión nueva con el código de antes.</p>
+      <button id="btn-anterior" class="boton claro" type="button" style="width:100%">Volver a la versión anterior</button>
+    </div>
+    <div style="height:20px"></div>
+  </section>
+</main>
+
+<script>
+{
+const API_KEY = 'AIzaSyAmvORKhQAlJbnza4zSBVoKiEFVVvClMws';
+document.addEventListener('DOMContentLoaded', () => {
+  try { const e = localStorage.getItem('rc_admin_email'); if (e && document.getElementById('email')) document.getElementById('email').value = e; } catch (x) {}
+});
+let registroSW = null;
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  navigator.serviceWorker.register('sw.js').then((r) => { registroSW = r; }).catch(() => {});
+}
+const DB = 'https://romanacontrol-default-rtdb.firebaseio.com';
+const CODIGOS_BASE = [["T122", "GTLOGISTICS"], ["003", "REMOSA"], ["025", "TRANS GENERICOS"], ["110", "ILG"], ["209", "TRANSP MOREIRO"], ["T 077", "LOGIKARGO"], ["T001", "BRIDGETONE"], ["T003", "LYE"], ["T004", "TRANSP"], ["T005", "PETRO"], ["T006", "TRANSAMERICA"], ["T007", "OCEAN TRANSPORT"], ["T008", "CROWLEY"], ["T009", "TRAYGO"], ["T010", "LAND SEA AIR"], ["T011", "TLA LOGISTIC"], ["T012", "AUTOMASTER"], ["T013", "AIMI"], ["T014", "LLANTASA"], ["T015", "H RUCAVADO"], ["T016", "ALAMO"], ["T017", "TRANSUP"], ["T018", "TRANS H Y H"], ["T020", "QUIROS Y COMP"], ["T021", "GIGANTE"], ["T023", "IRR"], ["T024", "OCEAN TRANS"], ["T025", "TRANSCON"], ["T026", "TRANS MODERNOS"], ["T027", "RECAU GIGANTE"], ["T028", "JL TRANSPORT"], ["T030", "REENFRIO"], ["T031", "TRANS GRANT"], ["T032", "TRANS ARAYA"], ["T033", "SETRANA"], ["T0333", "TRASPORTE RYM"], ["T034", "REX CARGO"], ["T035", "TRANSECO"], ["T037", "MULTILLANTAS"], ["T038", "MAERSKLINE SEALING"], ["T039", "TRANS BROCA"], ["T040", "RAYZA"], ["T050", "TRANS RAMO"], ["T051", "TRANSP MEDINA"], ["T052", "TERCONSA"], ["T053", "TRANSP RYM"], ["T054", "TRACTACO"], ["T055", "SEABOARD"], ["T058", "GASH"], ["T059", "TIL"], ["T065", "KUEHNE NAGEL"], ["T066", "EXPRESSO"], ["T066", "TRANSTICA"], ["T067", "LOS ANDES"], ["T068", "TIRE KINDOM"], ["T069", "TRANS ELOHIM"], ["T070", "MAR Y TIERRA"], ["T071", "LLANTAS DEL PASIFICO"], ["T072", "TGD"], ["T075", "RADA"], ["T099", "CONTRAINTER"], ["T100", "DHL"], ["T101", "APII DESARROLLOS"], ["T101", "APPI DESARROLLOS"], ["T103", "BRAVO MAROTO"], ["T104", "CEBA"], ["T105", "ANAGON"], ["T106", "TRANS ROJAS"], ["T107", "SI TRAMEX"], ["T108", "TRANS ARAGON"], ["T109", "TRAVESA"], ["T110", "ECA TRANSPORT"], ["T111", "TRANS BRENES QUI"], ["T117", "REINADO D LLANTAS"], ["T118", "TRANS VARGAS"], ["T172", "KIMBERLY Y CLARK"], ["T190", "TRANS P.S.I"], ["T194", "TOYOTA"], ["T198", "GENERAL MOTO CHEV"], ["T201", "TRANSP LUCIA"], ["T208", "TRANSP GARCIA"], ["T218", "CRUZ DEL SUR"], ["T219", "TRANS MIRANDA"], ["T242", "TRANSPORTE FRANCO"], ["T249", "KIMBERLY"], ["T302", "TRANSP ALFA"], ["T404", "TRNSPORTES T.C.F"], ["T444", "SUPER SERVICIO"], ["T500", "LLANTAS Y MAS"], ["115", "YUMBO"]];
+const COMB_BASE = [
+  { nombre: 'Nitrógeno', palabras: 'NITROGENO', area: 'CALDERA - NITROGENO' },
+  { nombre: 'Pellets', palabras: 'PELLET, PELET', area: 'CALDERA - PELLETS' },
+  { nombre: 'Bunker', palabras: 'BUNKER', area: 'CALDERA - BUNKER' }
+];
+const COLORES = ['#1e3a8a', '#166534', '#9a3412', '#6d28d9', '#0f766e', '#a21caf', '#b45309', '#334155'];
+const $ = (id) => document.getElementById(id);
+const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const dos = (n) => String(n).padStart(2, '0');
+let sesion = null;
+let hilos = {};
+let appInfo = null;
+let romanaInfo = null;
+let perfil = {};
+let configRemota = null;
+let borrador = null;
+let hayCambios = false;
+let abierto = null;
+let cargado = false;
+let fuentes = [];
+let ctxAudio = null;
+let accionPendiente = null;
+
+function guardarSesion(s) {
+  sesion = s;
+  try { if (s) localStorage.setItem('rc_admin_refresh', s.refresh); else localStorage.removeItem('rc_admin_refresh'); } catch (e) {}
+}
+
+async function pedirToken(url, cuerpo, form) {
+  const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': form ? 'application/x-www-form-urlencoded' : 'application/json' }, body: form ? new URLSearchParams(cuerpo).toString() : JSON.stringify(cuerpo) });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error((d.error && d.error.message) || String(r.status));
+  return d;
+}
+
+function traducirError(m) {
+  const t = String(m || '');
+  if (/EMAIL_EXISTS/.test(t)) return 'Esa cuenta ya existe. Usa "Entrar".';
+  if (/INVALID_LOGIN_CREDENTIALS|INVALID_PASSWORD|EMAIL_NOT_FOUND/.test(t)) return 'Correo o contraseña incorrectos.';
+  if (/WEAK_PASSWORD/.test(t)) return 'La contraseña debe tener al menos 6 caracteres.';
+  if (/TOO_MANY_ATTEMPTS/.test(t)) return 'Demasiados intentos. Espera un rato.';
+  if (/OPERATION_NOT_ALLOWED|ADMIN_ONLY/.test(t)) return 'Crear cuentas nuevas está apagado.';
+  if (/Failed to fetch|NetworkError/i.test(t)) return 'Sin internet.';
+  return 'No se pudo: ' + t;
+}
+
+async function entrar(crear) {
+  const email = $('email').value.trim(), clave = $('clave').value;
+  $('login-error').textContent = '';
+  try { if (email) localStorage.setItem('rc_admin_email', email); } catch (x) {}
+  if (!email || clave.length < 6) { $('login-error').textContent = 'Escribe el correo y una contraseña de al menos 6 caracteres.'; return; }
+  $('btn-entrar').disabled = $('btn-crear').disabled = true;
+  try {
+    const d = await pedirToken(`https://identitytoolkit.googleapis.com/v1/accounts:${crear ? 'signUp' : 'signInWithPassword'}?key=${API_KEY}`, { email, password: clave, returnSecureToken: true });
+    guardarSesion({ token: d.idToken, refresh: d.refreshToken, vence: Date.now() + (Number(d.expiresIn) - 60) * 1000 });
+    $('clave').value = '';
+    mostrarApp();
+  } catch (e) { $('login-error').textContent = traducirError(e.message); }
+  $('btn-entrar').disabled = $('btn-crear').disabled = false;
+}
+
+async function token() {
+  if (!sesion) throw new Error('sin sesion');
+  if (sesion.token && Date.now() < sesion.vence) return sesion.token;
+  const d = await pedirToken(`https://securetoken.googleapis.com/v1/token?key=${API_KEY}`, { grant_type: 'refresh_token', refresh_token: sesion.refresh }, true);
+  guardarSesion({ ...sesion, token: d.id_token, refresh: d.refresh_token, vence: Date.now() + (Number(d.expires_in) - 60) * 1000 });
+  return sesion.token;
+}
+
+async function escribir(ruta, metodo, datos) {
+  const t = await token();
+  const r = await fetch(`${DB}/${ruta}.json?auth=${encodeURIComponent(t)}`, { method: metodo, body: datos === undefined ? undefined : JSON.stringify(datos) });
+  if (!r.ok) { const d = await r.json().catch(() => ({})); throw new Error(d.error || String(r.status)); }
+  return r.json().catch(() => null);
+}
+
+function errorEscritura(e) {
+  if (/sin sesion|TOKEN_EXPIRED|INVALID_REFRESH|USER_NOT_FOUND/i.test(e.message)) { guardarSesion(null); mostrarLogin(); return 'Tu sesión venció, entra de nuevo.'; }
+  if (/Permission/i.test(e.message)) return 'Tu cuenta no tiene permiso para esto.';
+  if (/Failed to fetch|NetworkError/i.test(e.message)) return 'Sin internet.';
+  return 'No se pudo: ' + e.message;
+}
+
+function aplicarSSE(raiz, tipo, d) {
+  if (!d) return raiz;
+  const partes = String(d.path || '/').split('/').filter(Boolean);
+  const poner = (obj, ruta, valor) => {
+    if (!ruta.length) return valor;
+    const base = obj && typeof obj === 'object' ? { ...obj } : {};
+    const [k, ...resto] = ruta;
+    const nuevo = poner(base[k], resto, valor);
+    if (nuevo === null || nuevo === undefined) delete base[k]; else base[k] = nuevo;
+    return base;
+  };
+  if (tipo === 'put') return poner(raiz, partes, d.data);
+  if (tipo === 'patch' && d.data && typeof d.data === 'object') {
+    let r = raiz;
+    Object.entries(d.data).forEach(([k, v]) => { r = poner(r, partes.concat(k.split('/').filter(Boolean)), v); });
+    return r;
+  }
+  return raiz;
+}
+
+function escuchar(ruta, alCambiar) {
+  let raiz = null;
+  const f = new EventSource(`${DB}/${ruta}.json`);
+  ['put', 'patch'].forEach((tipo) => f.addEventListener(tipo, (ev) => {
+    let d = null;
+    try { d = JSON.parse(ev.data); } catch (e) { return; }
+    const antes = raiz;
+    raiz = aplicarSSE(raiz, tipo, d);
+    $('conexion').textContent = 'En línea';
+    $('conexion').className = 'ok';
+    alCambiar(raiz, antes);
+  }));
+  f.onerror = () => { $('conexion').textContent = 'Sin conexión, reintentando...'; $('conexion').className = 'mal'; };
+  fuentes.push(f);
+}
+
+function mensajes(hid) {
+  const h = hilos[hid];
+  if (!h || !h.mensajes) return [];
+  return Object.entries(h.mensajes).filter(([, m]) => m && typeof m.t === 'string').map(([id, m]) => ({ id, ...m })).sort((a, b) => (a.ts || 0) - (b.ts || 0));
+}
+
+function leidos() { try { return JSON.parse(localStorage.getItem('rc_admin_leidos') || '{}') || {}; } catch (e) { return {}; } }
+function marcarLeido(hid) {
+  const m = mensajes(hid);
+  const l = leidos();
+  l[hid] = m.length ? (m[m.length - 1].ts || 0) : Date.now();
+  try { localStorage.setItem('rc_admin_leidos', JSON.stringify(l)); } catch (e) {}
+}
+function sinLeer(hid) {
+  const l = leidos()[hid] || 0;
+  return mensajes(hid).filter((m) => m.de === 'romana' && (m.ts || 0) > l).length;
+}
+
+const fotoValida = (f) => typeof f === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(f);
+function avatarDe(hid, estilo, id) {
+  const h = hilos[hid] || {};
+  const idAttr = id ? ` id="${id}"` : '';
+  if (fotoValida(h.foto)) return `<img class="av"${idAttr} src="${h.foto}" alt="" style="object-fit:cover;${estilo || ''}">`;
+  return `<span class="av"${idAttr} style="background:${colorDe(hid)};${estilo || ''}">${esc(String(h.nombre || '?').charAt(0).toUpperCase())}</span>`;
+}
+
+function imagenAFoto(archivo) {
+  return new Promise((ok, mal) => {
+    const url = URL.createObjectURL(archivo);
+    const img = new Image();
+    img.onload = () => {
+      const lado = 128, c = document.createElement('canvas');
+      c.width = c.height = lado;
+      const m = Math.min(img.naturalWidth, img.naturalHeight);
+      c.getContext('2d').drawImage(img, (img.naturalWidth - m) / 2, (img.naturalHeight - m) / 2, m, m, 0, 0, lado, lado);
+      URL.revokeObjectURL(url);
+      ok(c.toDataURL('image/jpeg', 0.78));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); mal(new Error('imagen')); };
+    img.src = url;
+  });
+}
+
+function pintarMiFoto() {
+  const f = perfil.ryan && perfil.ryan.foto;
+  const el = $('mi-foto');
+  if (fotoValida(f)) el.innerHTML = `<img src="${f}" alt="" style="width:100%;height:100%;border-radius:50%;object-fit:cover">`;
+  else el.textContent = 'R';
+  $('btn-mi-foto').textContent = fotoValida(f) ? 'Cambiar foto' : 'Poner foto';
+  $('btn-quitar-mi-foto').classList.toggle('hidden', !fotoValida(f));
+}
+
+async function guardarMiFoto(foto) {
+  $('estado-mi-foto').textContent = 'Guardando...';
+  try {
+    await escribir('pub/perfil/ryan/foto', foto ? 'PUT' : 'DELETE', foto || undefined);
+    $('estado-mi-foto').textContent = foto ? '✓ Foto guardada' : '✓ Foto quitada';
+  } catch (e) { $('estado-mi-foto').textContent = errorEscritura(e); }
+}
+
+function colorDe(hid) { let n = 0; for (const ch of hid) n = (n * 31 + ch.charCodeAt(0)) % 997; return COLORES[n % COLORES.length]; }
+
+function fechaDia(ts) {
+  const d = new Date(ts), hoy = new Date(), ayer = new Date(Date.now() - 864e5);
+  if (d.toDateString() === hoy.toDateString()) return 'Hoy';
+  if (d.toDateString() === ayer.toDateString()) return 'Ayer';
+  return `${dos(d.getDate())}/${dos(d.getMonth() + 1)}/${d.getFullYear()}`;
+}
+const horaDe = (ts) => `${dos(new Date(ts).getHours())}:${dos(new Date(ts).getMinutes())}`;
+function haceCuanto(ts) {
+  const m = Math.round((Date.now() - ts) / 60000);
+  if (m < 1) return 'hace un momento';
+  if (m < 60) return `hace ${m} min`;
+  if (m < 1440) return `hace ${Math.round(m / 60)} h`;
+  return fechaDia(ts).toLowerCase();
+}
+
+function pintarLista() {
+  const ids = Object.keys(hilos).filter((h) => hilos[h] && typeof hilos[h].nombre === 'string');
+  ids.sort((a, b) => {
+    const ma = mensajes(a), mb = mensajes(b);
+    return ((mb[mb.length - 1] || {}).ts || hilos[b].creado || 0) - ((ma[ma.length - 1] || {}).ts || hilos[a].creado || 0);
+  });
+  let total = 0;
+  $('lista-personas').innerHTML = ids.length ? ids.map((hid) => {
+    const h = hilos[hid], m = mensajes(hid), u = m[m.length - 1], n = sinLeer(hid);
+    total += n;
+    const lado = n ? `<span class="num">${n}</span>` : (h.estado === 'arreglado' && u && u.de === 'ryan' ? '<span class="etq ok">Arreglado</span>' : '');
+    return `<button type="button" class="persona" data-hilo="${esc(hid)}">${avatarDe(hid)}<span style="flex:1;min-width:0"><b>${esc(h.nombre)}</b><span class="prev">${u ? (u.de === 'ryan' ? 'Vos: ' : '') + esc(u.t) : 'Sin mensajes todavía'}</span></span><span class="lado"><span class="hora">${u && u.ts ? (fechaDia(u.ts) === 'Hoy' ? horaDe(u.ts) : fechaDia(u.ts)) : ''}</span>${lado}</span></button>`;
+  }).join('') : '<div class="vacio">Cuando alguien de la romana escriba, aquí aparece su chat.</div>';
+  $('num-chats').textContent = total;
+  $('num-chats').classList.toggle('hidden', !total);
+  document.title = total ? `(${total}) RomanaControl Admin` : 'RomanaControl Admin';
+}
+
+function pintarChat() {
+  if (!abierto) return;
+  const h = hilos[abierto];
+  if (!h) { cerrarChat(); return; }
+  $('nombre-chat').textContent = h.nombre;
+  $('av-chat').outerHTML = avatarDe(abierto, 'width:36px;height:36px;font-size:14px', 'av-chat');
+  const m = mensajes(abierto);
+  $('sub-chat').textContent = m.length ? `${m.length} mensaje(s)` : 'Sin mensajes';
+  let html = '', dia = '';
+  m.forEach((x) => {
+    const fd = x.ts ? fechaDia(x.ts) : '';
+    if (fd && fd !== dia) { dia = fd; html += `<div class="dia">${esc(fd)}</div>`; }
+    html += `<div class="burbuja ${x.de === 'ryan' ? 'mia' : 'suya'}">${esc(x.t)}<small>${x.de === 'ryan' ? 'Vos' : esc(h.nombre)} · ${x.ts ? horaDe(x.ts) : ''}</small></div>`;
+  });
+  const u = m[m.length - 1];
+  if (h.estado === 'arreglado' && u && u.de === 'ryan') html += '<div class="arreglado">✓ Marcado como arreglado</div>';
+  $('mensajes').innerHTML = html || '<div class="vacio">Todavía no hay mensajes.</div>';
+  $('mensajes').scrollTop = $('mensajes').scrollHeight;
+  window.scrollTo(0, document.body.scrollHeight);
+  marcarLeido(abierto);
+}
+
+function sonido() {
+  try {
+    ctxAudio = ctxAudio || new (window.AudioContext || window.webkitAudioContext)();
+    if (ctxAudio.state === 'suspended') ctxAudio.resume();
+    [[880, 0], [1175, 0.15], [1568, 0.3]].forEach(([f, t]) => {
+      const o = ctxAudio.createOscillator(), g = ctxAudio.createGain();
+      o.frequency.value = f;
+      const s = ctxAudio.currentTime + t;
+      g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(0.3, s + 0.02); g.gain.exponentialRampToValueAtTime(0.001, s + 0.35);
+      o.connect(g).connect(ctxAudio.destination); o.start(s); o.stop(s + 0.4);
+    });
+  } catch (e) {}
+}
+['click', 'keydown', 'touchstart'].forEach((ev) => document.addEventListener(ev, () => {
+  try { ctxAudio = ctxAudio || new (window.AudioContext || window.webkitAudioContext)(); if (ctxAudio.state === 'suspended') ctxAudio.resume(); } catch (e) {}
+}, { passive: true }));
+
+function avisarNuevos(antes) {
+  if (!cargado) return;
+  const nuevos = [];
+  Object.keys(hilos).forEach((hid) => {
+    const prev = new Set(Object.keys((antes && antes[hid] && antes[hid].mensajes) || {}));
+    mensajes(hid).forEach((m) => { if (m.de === 'romana' && !prev.has(m.id)) nuevos.push({ ...m, nombre: hilos[hid].nombre }); });
+  });
+  if (!nuevos.length) return;
+  sonido();
+  try { if (navigator.vibrate) navigator.vibrate([120, 60, 120]); } catch (e) {}
+  try {
+    if (document.hidden && 'Notification' in window && Notification.permission === 'granted') {
+      const u = nuevos[nuevos.length - 1];
+      const titulo = `Reporte de ${u.nombre}`;
+      const opciones = { body: u.t, tag: 'rc-' + u.nombre, icon: 'icono-192.png', badge: 'icono-192.png', vibrate: [120, 60, 120] };
+      if (registroSW && registroSW.showNotification) registroSW.showNotification(titulo, opciones).catch(() => {});
+      else { const n = new Notification(titulo, opciones); n.onclick = () => { window.focus(); n.close(); }; }
+    }
+  } catch (e) {}
+}
+
+function abrirChat(hid) {
+  abierto = hid;
+  $('vista-chats').classList.add('hidden');
+  $('vista-chat').classList.remove('hidden');
+  $('menu-chat').classList.add('hidden');
+  $('confirmar').classList.add('hidden');
+  pintarChat();
+  pintarLista();
+}
+
+function cerrarChat() {
+  abierto = null;
+  $('vista-chat').classList.add('hidden');
+  if (!document.querySelector('.pestanas .activa') || document.querySelector('.pestanas .activa').dataset.vista === 'chats') $('vista-chats').classList.remove('hidden');
+  pintarLista();
+}
+
+function ajustarAlto() { const a = $('respuesta'); a.style.height = 'auto'; a.style.height = Math.min(a.scrollHeight, 140) + 'px'; }
+
+async function responder(texto, arreglado) {
+  const t = (texto || '').trim();
+  if (!t || !abierto) { $('respuesta').focus(); return; }
+  const hid = abierto;
+  $('btn-responder').disabled = $('btn-arreglado').disabled = true;
+  try {
+    await escribir(`pub/hilos/${hid}/mensajes`, 'POST', { t: t.slice(0, 1000), de: 'ryan', ts: { '.sv': 'timestamp' } });
+    await escribir(`pub/hilos/${hid}/estado`, 'PUT', arreglado ? 'arreglado' : 'abierto');
+    $('respuesta').value = '';
+    ajustarAlto();
+  } catch (e) { $('conexion').textContent = errorEscritura(e); $('conexion').className = 'mal'; }
+  $('btn-responder').disabled = $('btn-arreglado').disabled = false;
+}
+
+function preguntar(texto, accion) {
+  $('confirmar-texto').textContent = texto;
+  accionPendiente = accion;
+  $('confirmar').classList.remove('hidden');
+}
+
+function pintarRomana() {
+  const r = romanaInfo;
+  const txt = r && r.v ? `La romana usa la v${r.v}${r.visto ? ` · conectada ${haceCuanto(r.visto)}` : ''}` : 'La romana todavía no se ha conectado con esta versión del programa.';
+  $('romana-info').textContent = txt;
+  $('v-romana').textContent = txt;
+}
+
+function pintarVersion() {
+  const a = appInfo;
+  $('v-actual').textContent = `v${(a && a.v) || 1}`;
+  $('v-info').textContent = a && a.ts ? `Publicada ${fechaDia(a.ts).toLowerCase()} a las ${horaDe(a.ts)}` : 'La que trae el archivo de la romana';
+  $('v-nota').textContent = (a && a.nota) || '';
+  $('v-nota').classList.toggle('hidden', !(a && a.nota));
+  $('btn-anterior').disabled = !(appInfo && appInfo.anteriorV);
+}
+
+function configBase(c) {
+  const n = { anuncio: '', finTurno: '17:00', minAnden: 30, andenes: 15, combustibles: COMB_BASE.map((x) => ({ ...x })), codigos: CODIGOS_BASE.map((x) => [...x]) };
+  if (!c || typeof c !== 'object') return n;
+  if (typeof c.anuncio === 'string') n.anuncio = c.anuncio;
+  if (/^\d{1,2}:\d{2}$/.test(c.finTurno || '')) n.finTurno = c.finTurno.padStart(5, '0');
+  if (Number(c.minAnden) >= 1) n.minAnden = Number(c.minAnden);
+  if (Number(c.andenes) >= 1) n.andenes = Number(c.andenes);
+  const comb = Array.isArray(c.combustibles) ? c.combustibles : (c.combustibles ? Object.values(c.combustibles) : null);
+  if (comb && comb.length) n.combustibles = comb.filter(Boolean).map((x) => ({ nombre: x.nombre || '', palabras: x.palabras || '', area: x.area || '' }));
+  const cod = Array.isArray(c.codigos) ? c.codigos : (c.codigos ? Object.values(c.codigos) : null);
+  if (cod && cod.length) n.codigos = cod.filter(Array.isArray).map((x) => [String(x[0] || ''), String(x[1] || '')]);
+  return n;
+}
+
+function pintarAjustes() {
+  if (!borrador) return;
+  $('aj-anuncio').value = borrador.anuncio;
+  $('aj-fin').value = borrador.finTurno;
+  $('aj-min').value = borrador.minAnden;
+  $('aj-andenes').value = borrador.andenes;
+  pintarCombustibles();
+  pintarCodigos();
+}
+
+function pintarCombustibles() {
+  $('lista-comb').innerHTML = borrador.combustibles.map((c, i) => `<div class="comb">
+    <button type="button" class="quitar" data-quitar-comb="${i}" aria-label="Quitar ${esc(c.nombre)}">✕</button>
+    <div><label>Nombre</label><input data-comb="${i}" data-campo="nombre" value="${esc(c.nombre)}" maxlength="30" placeholder="Ceniza"></div>
+    <div><label>Palabras en las notas</label><input data-comb="${i}" data-campo="palabras" value="${esc(c.palabras)}" maxlength="120" placeholder="CENIZA"></div>
+    <div class="full"><label>Área que visita</label><input data-comb="${i}" data-campo="area" value="${esc(c.area)}" maxlength="60" placeholder="CALDERA - CENIZA"></div>
+  </div>`).join('');
+}
+
+function pintarCodigos() {
+  const q = $('busca-cod').value.trim().toUpperCase();
+  $('cant-cod').textContent = borrador.codigos.length;
+  const filas = borrador.codigos.map((c, i) => ({ c, i })).filter(({ c }) => !q || c[0].toUpperCase().includes(q) || c[1].toUpperCase().includes(q));
+  $('lista-codigos').innerHTML = filas.length ? filas.map(({ c, i }) => `<div class="cod"><input class="c" data-cod="${i}" data-pos="0" value="${esc(c[0])}" maxlength="12"><input data-cod="${i}" data-pos="1" value="${esc(c[1])}" maxlength="60"><button type="button" class="q" data-quitar-cod="${i}" aria-label="Quitar código">✕</button></div>`).join('') : '<div class="vacio" style="padding:16px">No hay códigos con eso.</div>';
+}
+
+function cambio() {
+  hayCambios = true;
+  $('estado-guardar').textContent = 'Cambios sin guardar';
+  $('estado-guardar').className = '';
+}
+
+async function guardarAjustes() {
+  const comb = borrador.combustibles.map((c) => ({ nombre: c.nombre.trim(), palabras: c.palabras.trim(), area: c.area.trim() })).filter((c) => c.nombre && c.palabras);
+  if (!comb.length) { $('estado-guardar').textContent = 'Tiene que quedar al menos un combustible con nombre y palabras.'; $('estado-guardar').className = 'mal'; return; }
+  const cods = borrador.codigos.map((c) => [c[0].trim(), c[1].trim()]).filter((c) => c[0]);
+  const datos = {
+    anuncio: $('aj-anuncio').value.trim().slice(0, 300),
+    finTurno: $('aj-fin').value || '17:00',
+    minAnden: Math.max(1, Math.min(600, Number($('aj-min').value) || 30)),
+    andenes: Math.max(1, Math.min(60, Number($('aj-andenes').value) || 15)),
+    combustibles: comb,
+    codigos: cods,
+    actualizado: { '.sv': 'timestamp' }
+  };
+  $('btn-guardar').disabled = true;
+  $('estado-guardar').textContent = 'Guardando...';
+  try {
+    await escribir('pub/config', 'PUT', datos);
+    hayCambios = false;
+    $('estado-guardar').textContent = '✓ Guardado. La romana lo recibe en segundos.';
+    $('estado-guardar').className = 'ok';
+  } catch (e) { $('estado-guardar').textContent = errorEscritura(e); $('estado-guardar').className = 'mal'; }
+  $('btn-guardar').disabled = false;
+}
+
+async function publicar(codigo, nota) {
+  const actual = appInfo;
+  const nuevaV = Math.max(1, (actual && actual.v) || 1) + 1;
+  if (!/(?:var|const) RC_VERSION = \d+;/.test(codigo)) throw new Error('Ese archivo no es una versión de RomanaControl que se pueda actualizar sola (no trae RC_VERSION).');
+  const listo = codigo.replace(/(?:var|const) RC_VERSION = \d+;/, `var RC_VERSION = ${nuevaV};`);
+  if (listo.length > 4.5e6) throw new Error('El archivo es demasiado grande.');
+  let viejo = null;
+  if (actual && actual.v > 1) {
+    const r = await fetch(`${DB}/codigo/actual.json`);
+    viejo = await r.json().catch(() => null);
+  }
+  const notaLimpia = (nota || '').slice(0, 120);
+  const datos = { actual: { v: nuevaV, codigo: listo, nota: notaLimpia } };
+  if (viejo && typeof viejo.codigo === 'string') datos.anterior = { v: viejo.v, codigo: viejo.codigo, nota: viejo.nota || '' };
+  await escribir('codigo', 'PUT', datos);
+  await escribir('pub/version', 'PUT', { v: nuevaV, nota: notaLimpia, ts: { '.sv': 'timestamp' }, anteriorV: datos.anterior ? datos.anterior.v : null });
+  return nuevaV;
+}
+
+function estadoVersion(t, c) { $('estado-version').textContent = t; $('estado-version').className = c || ''; }
+
+function mostrarVista(v) {
+  document.querySelectorAll('.pestanas button').forEach((b) => b.classList.toggle('activa', b.dataset.vista === v));
+  ['chats', 'ajustes', 'versiones'].forEach((x) => $(`vista-${x}`).classList.toggle('hidden', x !== v));
+  $('vista-chat').classList.add('hidden');
+  abierto = null;
+  if (v === 'chats') pintarLista();
+}
+
+function mostrarApp() {
+  $('login').classList.add('hidden');
+  $('app').classList.remove('hidden');
+  $('btn-salir').classList.remove('hidden');
+  if ('Notification' in window && Notification.permission === 'default') $('aviso-notif').classList.remove('hidden');
+  fuentes.forEach((f) => f.close());
+  fuentes = [];
+  let configJSON = null;
+  escuchar('pub', (raiz, antes) => {
+    const r = raiz && typeof raiz === 'object' ? raiz : {};
+    const a = antes && typeof antes === 'object' ? antes : {};
+    hilos = r.hilos && typeof r.hilos === 'object' ? r.hilos : {};
+    avisarNuevos(a.hilos);
+    cargado = true;
+    pintarLista();
+    pintarChat();
+    const j = JSON.stringify(r.config || null);
+    if (j !== configJSON) {
+      configJSON = j;
+      configRemota = r.config || null;
+      if (!hayCambios) { borrador = configBase(configRemota); pintarAjustes(); }
+    }
+    appInfo = r.version || null;
+    pintarVersion();
+    romanaInfo = r.romana || null;
+    pintarRomana();
+    perfil = r.perfil && typeof r.perfil === 'object' ? r.perfil : {};
+    pintarMiFoto();
+  });
+  if (!borrador) { borrador = configBase(null); pintarAjustes(); }
+  pintarLista();
+  pintarVersion();
+  pintarRomana();
+}
+
+function mostrarLogin() {
+  fuentes.forEach((f) => f.close());
+  fuentes = [];
+  $('app').classList.add('hidden');
+  $('btn-salir').classList.add('hidden');
+  $('login').classList.remove('hidden');
+  $('conexion').textContent = 'Sin conectar';
+  $('conexion').className = '';
+}
+
+$('form-login').addEventListener('submit', (e) => { e.preventDefault(); entrar(false); });
+$('btn-crear').addEventListener('click', () => entrar(true));
+$('btn-salir').addEventListener('click', () => { guardarSesion(null); mostrarLogin(); });
+document.querySelectorAll('.pestanas button').forEach((b) => b.addEventListener('click', () => mostrarVista(b.dataset.vista)));
+$('lista-personas').addEventListener('click', (e) => { const p = e.target.closest('[data-hilo]'); if (p) abrirChat(p.dataset.hilo); });
+$('btn-volver').addEventListener('click', cerrarChat);
+$('btn-menu-chat').addEventListener('click', () => { $('menu-chat').classList.toggle('hidden'); $('nuevo-nombre').value = hilos[abierto] ? hilos[abierto].nombre : ''; });
+$('btn-responder').addEventListener('click', () => responder($('respuesta').value, false));
+$('respuesta').addEventListener('input', ajustarAlto);
+$('respuesta').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && window.matchMedia('(pointer:fine)').matches) { e.preventDefault(); responder($('respuesta').value, false); } });
+$('btn-arreglado').addEventListener('click', () => responder($('respuesta').value.trim() || 'Listo, ya quedó arreglado. Gracias por avisar.', true));
+$('btn-renombrar').addEventListener('click', async () => {
+  const n = $('nuevo-nombre').value.trim().replace(/\s+/g, ' ').slice(0, 40);
+  if (!n || !abierto) return;
+  try { await escribir(`pub/hilos/${abierto}/nombre`, 'PUT', n); $('menu-chat').classList.add('hidden'); }
+  catch (e) { $('conexion').textContent = errorEscritura(e); $('conexion').className = 'mal'; }
+});
+$('btn-vaciar').addEventListener('click', () => preguntar('¿Borrar todos los mensajes de este chat? No se puede deshacer.', async () => {
+  await escribir(`pub/hilos/${abierto}/mensajes`, 'DELETE');
+  await escribir(`pub/hilos/${abierto}/estado`, 'PUT', 'abierto');
+}));
+$('btn-eliminar').addEventListener('click', () => preguntar(`¿Quitar a ${hilos[abierto] ? hilos[abierto].nombre : 'esta persona'} y todos sus mensajes? No se puede deshacer.`, async () => {
+  const hid = abierto;
+  cerrarChat();
+  await escribir(`pub/hilos/${hid}`, 'DELETE');
+}));
+$('btn-no').addEventListener('click', () => { $('confirmar').classList.add('hidden'); accionPendiente = null; });
+$('btn-si').addEventListener('click', async () => {
+  const a = accionPendiente;
+  accionPendiente = null;
+  $('confirmar').classList.add('hidden');
+  $('menu-chat').classList.add('hidden');
+  if (a) { try { await a(); } catch (e) { $('conexion').textContent = errorEscritura(e); $('conexion').className = 'mal'; } }
+});
+$('btn-notif').addEventListener('click', () => { try { Notification.requestPermission().then(() => $('aviso-notif').classList.add('hidden')); } catch (e) { $('aviso-notif').classList.add('hidden'); } });
+
+['aj-anuncio', 'aj-fin', 'aj-min', 'aj-andenes'].forEach((id) => $(id).addEventListener('input', cambio));
+$('lista-comb').addEventListener('input', (e) => {
+  const i = e.target.dataset.comb;
+  if (i === undefined) return;
+  borrador.combustibles[Number(i)][e.target.dataset.campo] = e.target.dataset.campo === 'nombre' ? e.target.value : e.target.value.toUpperCase();
+  if (e.target.dataset.campo !== 'nombre') { const p = e.target.selectionStart; e.target.value = e.target.value.toUpperCase(); e.target.setSelectionRange(p, p); }
+  cambio();
+});
+$('lista-comb').addEventListener('click', (e) => {
+  const q = e.target.closest('[data-quitar-comb]');
+  if (!q) return;
+  borrador.combustibles.splice(Number(q.dataset.quitarComb), 1);
+  pintarCombustibles();
+  cambio();
+});
+$('btn-add-comb').addEventListener('click', () => {
+  borrador.combustibles.push({ nombre: '', palabras: '', area: 'CALDERA - ' });
+  pintarCombustibles();
+  const ins = $('lista-comb').querySelectorAll('[data-campo="nombre"]');
+  ins[ins.length - 1].focus();
+  cambio();
+});
+$('busca-cod').addEventListener('input', pintarCodigos);
+$('lista-codigos').addEventListener('input', (e) => {
+  const i = e.target.dataset.cod;
+  if (i === undefined) return;
+  borrador.codigos[Number(i)][Number(e.target.dataset.pos)] = e.target.value.toUpperCase();
+  const p = e.target.selectionStart; e.target.value = e.target.value.toUpperCase(); e.target.setSelectionRange(p, p);
+  cambio();
+});
+$('lista-codigos').addEventListener('click', (e) => {
+  const q = e.target.closest('[data-quitar-cod]');
+  if (!q) return;
+  borrador.codigos.splice(Number(q.dataset.quitarCod), 1);
+  pintarCodigos();
+  cambio();
+});
+$('btn-add-cod').addEventListener('click', () => {
+  const c = $('nuevo-cod').value.trim().toUpperCase(), e = $('nueva-emp').value.trim().toUpperCase();
+  if (!c) { $('nuevo-cod').focus(); return; }
+  borrador.codigos.unshift([c, e]);
+  $('nuevo-cod').value = ''; $('nueva-emp').value = ''; $('busca-cod').value = '';
+  pintarCodigos();
+  cambio();
+});
+$('btn-guardar').addEventListener('click', guardarAjustes);
+$('btn-mi-foto').addEventListener('click', () => $('mi-foto-input').click());
+$('btn-quitar-mi-foto').addEventListener('click', () => guardarMiFoto(null));
+$('mi-foto-input').addEventListener('change', async (e) => {
+  const a = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if (!a) return;
+  try { await guardarMiFoto(await imagenAFoto(a)); }
+  catch (err) { $('estado-mi-foto').textContent = 'Esa imagen no se pudo abrir. Prueba con otra.'; }
+});
+
+$('btn-publicar').addEventListener('click', async () => {
+  const f = $('archivo-v').files && $('archivo-v').files[0];
+  if (!f) { estadoVersion('Escoge primero el archivo RomanaControl.html nuevo.', 'mal'); return; }
+  $('btn-publicar').disabled = true;
+  estadoVersion('Publicando...');
+  try {
+    const v = await publicar(await f.text(), $('nota-v').value.trim());
+    estadoVersion(`✓ Publicada la v${v}. A la romana le sale el aviso en segundos.`, 'ok');
+    $('archivo-v').value = ''; $('nota-v').value = '';
+  } catch (e) { estadoVersion(e.message.includes('RC_VERSION') || e.message.includes('grande') ? e.message : errorEscritura(e), 'mal'); }
+  $('btn-publicar').disabled = false;
+});
+$('btn-anterior').addEventListener('click', async () => {
+  if (!(appInfo && appInfo.anteriorV)) return;
+  $('btn-anterior').disabled = true;
+  estadoVersion('Volviendo a la anterior...');
+  try {
+    const ant = await fetch(`${DB}/codigo/anterior.json`).then((r) => r.json());
+    if (!ant || typeof ant.codigo !== 'string') throw new Error('No hay versión anterior guardada.');
+    const v = await publicar(ant.codigo, `Se volvió a la versión anterior (v${ant.v})`);
+    estadoVersion(`✓ Listo: la v${v} es igual a la v${ant.v}.`, 'ok');
+  } catch (e) { estadoVersion(errorEscritura(e), 'mal'); }
+  $('btn-anterior').disabled = false;
+});
+
+let guardado = null;
+try { guardado = localStorage.getItem('rc_admin_refresh'); } catch (e) {}
+if (guardado) {
+  sesion = { refresh: guardado, token: null, vence: 0 };
+  token().then(mostrarApp).catch(() => { guardarSesion(null); mostrarLogin(); });
+} else mostrarLogin();
+setInterval(pintarRomana, 60000);
+}
+</script>
+</body>
+</html>
