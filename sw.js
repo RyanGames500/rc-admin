@@ -1,4 +1,4 @@
-const CACHE = 'rc-admin-v3';
+const CACHE = 'rc-admin-v4';
 const ARCHIVOS = ['./', './index.html', './manifest.webmanifest', './icono-192.png', './icono-512.png', './icono-maskable-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {

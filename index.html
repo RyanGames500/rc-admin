@@ -218,6 +218,15 @@ label{display:block;font-size:13px;font-weight:600;color:var(--muted);margin:12p
       </div>
     </div>
     <div class="bloque">
+      <h3>Abreviados de contenedor</h3>
+      <p class="ayuda">Los botones que salen arriba de la casilla del contenedor. Tocan uno y se pone al inicio.</p>
+      <div id="lista-prefijos" class="lugares"></div>
+      <div class="fila" style="margin-top:8px">
+        <input id="nuevo-prefijo" placeholder="Ej: MSCU" maxlength="6" style="text-transform:uppercase">
+        <button id="btn-add-prefijo" class="boton claro" type="button" style="flex:none">+ Agregar</button>
+      </div>
+    </div>
+    <div class="bloque">
       <h3>Combustibles del reporte semanal</h3>
       <p class="ayuda">"Palabras" es lo que el programa busca en las notas del control de accesos, separado por comas. Ej: <b>CENIZA</b> agarra "descarga de ceniza".</p>
       <div id="lista-comb"></div>
@@ -623,7 +632,7 @@ function pintarVersion() {
 }
 
 function configBase(c) {
-  const n = { anuncio: '', finTurno: '17:00', minAnden: 30, andenes: 15, lugares: ['PATIO'], combustibles: COMB_BASE.map((x) => ({ ...x })), codigos: CODIGOS_BASE.map((x) => [...x]) };
+  const n = { anuncio: '', finTurno: '17:00', minAnden: 30, andenes: 15, lugares: ['PATIO'], prefijos: ['SMLU', 'CMCU', 'MRSU', 'BSIU', 'SEGU', 'TCNU', 'RE'], combustibles: COMB_BASE.map((x) => ({ ...x })), codigos: CODIGOS_BASE.map((x) => [...x]) };
   if (!c || typeof c !== 'object') return n;
   if (typeof c.anuncio === 'string') n.anuncio = c.anuncio;
   if (/^\d{1,2}:\d{2}$/.test(c.finTurno || '')) n.finTurno = c.finTurno.padStart(5, '0');
@@ -631,6 +640,8 @@ function configBase(c) {
   if (Number(c.andenes) >= 1) n.andenes = Number(c.andenes);
   const lug = Array.isArray(c.lugares) ? c.lugares : (c.lugares ? Object.values(c.lugares) : null);
   if (lug && lug.length) n.lugares = lug.map((x) => String(x || '').trim().toUpperCase()).filter(Boolean);
+  const pre = Array.isArray(c.prefijos) ? c.prefijos : (c.prefijos ? Object.values(c.prefijos) : null);
+  if (pre && pre.length) n.prefijos = pre.map((x) => String(x || '').toUpperCase().replace(/[^A-Z]/g, '')).filter(Boolean);
   const comb = Array.isArray(c.combustibles) ? c.combustibles : (c.combustibles ? Object.values(c.combustibles) : null);
   if (comb && comb.length) n.combustibles = comb.filter(Boolean).map((x) => ({ nombre: x.nombre || '', palabras: x.palabras || '', area: x.area || '' }));
   const cod = Array.isArray(c.codigos) ? c.codigos : (c.codigos ? Object.values(c.codigos) : null);
@@ -645,6 +656,7 @@ function pintarAjustes() {
   $('aj-min').value = borrador.minAnden;
   $('aj-andenes').value = borrador.andenes;
   pintarLugares();
+  pintarPrefijos();
   pintarCombustibles();
   pintarCodigos();
 }
@@ -660,6 +672,21 @@ function pintarCombustibles() {
 
 function pintarLugares() {
   $('lista-lugares').innerHTML = borrador.lugares.map((l, i) => `<span class="lugar ${l === 'PATIO' ? '' : 'otro'}">${esc(l)}${borrador.lugares.length > 1 ? `<button type="button" data-quitar-lugar="${i}" aria-label="Quitar ${esc(l)}">✕</button>` : ''}</span>`).join('');
+}
+
+function pintarPrefijos() {
+  $('lista-prefijos').innerHTML = borrador.prefijos.map((l, i) => `<span class="lugar otro">${esc(l)}${borrador.prefijos.length > 1 ? `<button type="button" data-quitar-prefijo="${i}" aria-label="Quitar ${esc(l)}">✕</button>` : ''}</span>`).join('');
+}
+
+function agregarPrefijo() {
+  const v = $('nuevo-prefijo').value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 6);
+  if (!v) { $('estado-guardar').textContent = 'El abreviado lleva solo letras, ej: MSCU.'; $('estado-guardar').className = 'mal'; return; }
+  if (borrador.prefijos.includes(v)) { $('nuevo-prefijo').value = ''; return; }
+  if (borrador.prefijos.length >= 20) { $('estado-guardar').textContent = 'Máximo 20 abreviados.'; $('estado-guardar').className = 'mal'; return; }
+  borrador.prefijos.push(v);
+  $('nuevo-prefijo').value = '';
+  pintarPrefijos();
+  cambio();
 }
 
 function agregarLugar() {
@@ -697,6 +724,7 @@ async function guardarAjustes() {
     minAnden: Math.max(1, Math.min(600, Number($('aj-min').value) || 30)),
     andenes: Math.max(1, Math.min(60, Number($('aj-andenes').value) || 15)),
     lugares: borrador.lugares.length ? borrador.lugares : ['PATIO'],
+    prefijos: borrador.prefijos.length ? borrador.prefijos : ['SMLU'],
     combustibles: comb,
     codigos: cods,
     actualizado: { '.sv': 'timestamp' }
@@ -824,6 +852,15 @@ $('btn-notif').addEventListener('click', () => { try { Notification.requestPermi
 
 ['aj-anuncio', 'aj-fin', 'aj-min', 'aj-andenes'].forEach((id) => $(id).addEventListener('input', cambio));
 $('btn-add-lugar').addEventListener('click', agregarLugar);
+$('btn-add-prefijo').addEventListener('click', agregarPrefijo);
+$('nuevo-prefijo').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); agregarPrefijo(); } });
+$('lista-prefijos').addEventListener('click', (e) => {
+  const q = e.target.closest('[data-quitar-prefijo]');
+  if (!q || borrador.prefijos.length <= 1) return;
+  borrador.prefijos.splice(Number(q.dataset.quitarPrefijo), 1);
+  pintarPrefijos();
+  cambio();
+});
 $('nuevo-lugar').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); agregarLugar(); } });
 $('lista-lugares').addEventListener('click', (e) => {
   const q = e.target.closest('[data-quitar-lugar]');
