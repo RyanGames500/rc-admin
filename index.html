@@ -161,6 +161,11 @@ label{display:block;font-size:13px;font-weight:600;color:var(--muted);margin:12p
   .par{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0}
   .par span{font-size:14px}
   .par input{width:130px;flex:none}
+  .lugares-tit{font-size:14px;margin-top:10px}
+  .lugares{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+  .lugar{display:inline-flex;align-items:center;gap:6px;padding:5px 6px 5px 10px;border-radius:8px;background:#047857;color:#fff;font-size:13px;font-weight:700}
+  .lugar.otro{background:#b45309}
+  .lugar button{border:0;background:rgba(255,255,255,.22);color:#fff;border-radius:6px;width:22px;height:22px;font-size:12px;cursor:pointer}
   .comb{border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:8px;display:grid;grid-template-columns:1fr 1fr;gap:8px;position:relative}
   .comb label{margin:0 0 3px;font-size:12px}
   .comb .full{grid-column:1/-1}
@@ -173,8 +178,8 @@ label{display:block;font-size:13px;font-weight:600;color:var(--muted);margin:12p
   .cod .c{width:86px;flex:none;font-family:Consolas,ui-monospace,monospace;font-weight:700}
   .cod .q{color:var(--bad);font-weight:700;width:30px;height:30px;border-radius:8px;flex:none}
   .barra-guardar{position:sticky;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom));margin-top:16px;display:flex;align-items:center;gap:12px}
-  .barra-guardar .boton{flex:1}
-  #estado-guardar{font-size:13px;color:var(--muted)}
+  .barra-guardar .boton{flex:none;white-space:nowrap}
+  #estado-guardar{font-size:13px;color:var(--muted);flex:1;min-width:0}
   #estado-guardar.ok{color:var(--ok)}#estado-guardar.mal{color:var(--bad)}
   </style>
   <section id="vista-ajustes" class="vista hidden">
@@ -199,6 +204,12 @@ label{display:block;font-size:13px;font-weight:600;color:var(--muted);margin:12p
       <div class="par"><span>Hora del aviso de fin de turno</span><input id="aj-fin" type="time" value="17:00"></div>
       <div class="par"><span>Minutos sin andén para avisar</span><input id="aj-min" type="number" min="1" max="600" value="30"></div>
       <div class="par"><span>Cantidad de andenes</span><input id="aj-andenes" type="number" min="1" max="60" value="15"></div>
+      <div class="lugares-tit">Otros lugares (salen a la par de los andenes)</div>
+      <div id="lista-lugares" class="lugares"></div>
+      <div class="fila" style="margin-top:8px">
+        <input id="nuevo-lugar" placeholder="Ej: MATERIA PRIMA" maxlength="20">
+        <button id="btn-add-lugar" class="boton claro" type="button" style="flex:none">+ Agregar</button>
+      </div>
     </div>
     <div class="bloque">
       <h3>Combustibles del reporte semanal</h3>
@@ -598,12 +609,14 @@ function pintarVersion() {
 }
 
 function configBase(c) {
-  const n = { anuncio: '', finTurno: '17:00', minAnden: 30, andenes: 15, combustibles: COMB_BASE.map((x) => ({ ...x })), codigos: CODIGOS_BASE.map((x) => [...x]) };
+  const n = { anuncio: '', finTurno: '17:00', minAnden: 30, andenes: 15, lugares: ['PATIO'], combustibles: COMB_BASE.map((x) => ({ ...x })), codigos: CODIGOS_BASE.map((x) => [...x]) };
   if (!c || typeof c !== 'object') return n;
   if (typeof c.anuncio === 'string') n.anuncio = c.anuncio;
   if (/^\d{1,2}:\d{2}$/.test(c.finTurno || '')) n.finTurno = c.finTurno.padStart(5, '0');
   if (Number(c.minAnden) >= 1) n.minAnden = Number(c.minAnden);
   if (Number(c.andenes) >= 1) n.andenes = Number(c.andenes);
+  const lug = Array.isArray(c.lugares) ? c.lugares : (c.lugares ? Object.values(c.lugares) : null);
+  if (lug && lug.length) n.lugares = lug.map((x) => String(x || '').trim().toUpperCase()).filter(Boolean);
   const comb = Array.isArray(c.combustibles) ? c.combustibles : (c.combustibles ? Object.values(c.combustibles) : null);
   if (comb && comb.length) n.combustibles = comb.filter(Boolean).map((x) => ({ nombre: x.nombre || '', palabras: x.palabras || '', area: x.area || '' }));
   const cod = Array.isArray(c.codigos) ? c.codigos : (c.codigos ? Object.values(c.codigos) : null);
@@ -617,6 +630,7 @@ function pintarAjustes() {
   $('aj-fin').value = borrador.finTurno;
   $('aj-min').value = borrador.minAnden;
   $('aj-andenes').value = borrador.andenes;
+  pintarLugares();
   pintarCombustibles();
   pintarCodigos();
 }
@@ -628,6 +642,22 @@ function pintarCombustibles() {
     <div><label>Palabras en las notas</label><input data-comb="${i}" data-campo="palabras" value="${esc(c.palabras)}" maxlength="120" placeholder="CENIZA"></div>
     <div class="full"><label>Área que visita</label><input data-comb="${i}" data-campo="area" value="${esc(c.area)}" maxlength="60" placeholder="CALDERA - CENIZA"></div>
   </div>`).join('');
+}
+
+function pintarLugares() {
+  $('lista-lugares').innerHTML = borrador.lugares.map((l, i) => `<span class="lugar ${l === 'PATIO' ? '' : 'otro'}">${esc(l)}${borrador.lugares.length > 1 ? `<button type="button" data-quitar-lugar="${i}" aria-label="Quitar ${esc(l)}">✕</button>` : ''}</span>`).join('');
+}
+
+function agregarLugar() {
+  const v = $('nuevo-lugar').value.trim().toUpperCase().replace(/\s+/g, ' ').slice(0, 20);
+  if (!v) return;
+  if (/^\d+$/.test(v)) { $('estado-guardar').textContent = 'Un lugar no puede ser solo un número, eso ya son los andenes.'; $('estado-guardar').className = 'mal'; return; }
+  if (borrador.lugares.includes(v)) { $('nuevo-lugar').value = ''; return; }
+  if (borrador.lugares.length >= 10) { $('estado-guardar').textContent = 'Máximo 10 lugares.'; $('estado-guardar').className = 'mal'; return; }
+  borrador.lugares.push(v);
+  $('nuevo-lugar').value = '';
+  pintarLugares();
+  cambio();
 }
 
 function pintarCodigos() {
@@ -652,6 +682,7 @@ async function guardarAjustes() {
     finTurno: $('aj-fin').value || '17:00',
     minAnden: Math.max(1, Math.min(600, Number($('aj-min').value) || 30)),
     andenes: Math.max(1, Math.min(60, Number($('aj-andenes').value) || 15)),
+    lugares: borrador.lugares.length ? borrador.lugares : ['PATIO'],
     combustibles: comb,
     codigos: cods,
     actualizado: { '.sv': 'timestamp' }
@@ -778,6 +809,15 @@ $('btn-si').addEventListener('click', async () => {
 $('btn-notif').addEventListener('click', () => { try { Notification.requestPermission().then(() => $('aviso-notif').classList.add('hidden')); } catch (e) { $('aviso-notif').classList.add('hidden'); } });
 
 ['aj-anuncio', 'aj-fin', 'aj-min', 'aj-andenes'].forEach((id) => $(id).addEventListener('input', cambio));
+$('btn-add-lugar').addEventListener('click', agregarLugar);
+$('nuevo-lugar').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); agregarLugar(); } });
+$('lista-lugares').addEventListener('click', (e) => {
+  const q = e.target.closest('[data-quitar-lugar]');
+  if (!q || borrador.lugares.length <= 1) return;
+  borrador.lugares.splice(Number(q.dataset.quitarLugar), 1);
+  pintarLugares();
+  cambio();
+});
 $('lista-comb').addEventListener('input', (e) => {
   const i = e.target.dataset.comb;
   if (i === undefined) return;
